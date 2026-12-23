@@ -113,13 +113,13 @@ export async function validateOffer(code: string, serviceIds: string[]) {
   return response.data.data
 }
 
-export async function registerCustomer(input: { name: string; email: string; password: string; phone?: string }) {
+export async function registerCustomer(input: { name: string; email: string; password: string; phone: string }) {
   const response = await api.post<ApiResponse<AuthResponse>>('/auth/register', input)
   saveSession(response.data.data)
   return response.data.data
 }
 
-export async function loginCustomer(input: { email: string; password: string }) {
+export async function loginCustomer(input: { email: string; password: string; phone?: string }) {
   const response = await api.post<ApiResponse<AuthResponse>>('/auth/login', input)
   saveSession(response.data.data)
   return response.data.data

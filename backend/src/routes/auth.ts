@@ -12,10 +12,14 @@ router.post('/register', async (req, res, next) => {
       name: z.string().min(2),
       email: z.string().email(),
       password: z.string().min(8),
-      phone: z.string().min(10).optional(),
+      phone: z.string().trim().min(10).max(20),
     }).parse(req.body)
-    const exists = await prisma.user.findUnique({ where: { email: body.email } })
-    if (exists) return res.status(409).json({ success: false, message: 'Email already registered' })
+    const [existingEmail, existingPhone] = await Promise.all([
+      prisma.user.findUnique({ where: { email: body.email } }),
+      prisma.user.findUnique({ where: { phone: body.phone } }),
+    ])
+    if (existingEmail) return res.status(409).json({ success: false, message: 'Email already registered' })
+    if (existingPhone) return res.status(409).json({ success: false, message: 'Phone number already registered' })
     const role = await prisma.role.upsert({
       where: { name: 'CUSTOMER' },
       update: {},
@@ -38,10 +42,16 @@ router.post('/register', async (req, res, next) => {
 
 router.post('/login', async (req, res, next) => {
   try {
-    const body = z.object({ email: z.string().email(), password: z.string() }).parse(req.body)
+    const body = z.object({
+      email: z.string().email(),
+      password: z.string(),
+      phone: z.string().trim().min(10).max(20).optional(),
+    }).parse(req.body)
     const user = await prisma.user.findUnique({ where: { email: body.email }, include: { role: true, customerProfile: { select: { fullName: true } } } })
-    if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' })
+    const phoneMatches = user?.role.name !== 'CUSTOMER'
+      || Boolean(body.phone && user.phone && body.phone.replace(/\D/g, '') === user.phone.replace(/\D/g, ''))
+    if (!user || !phoneMatches || !(await bcrypt.compare(body.password, user.passwordHash))) {
+      return res.status(401).json({ success: false, message: 'Invalid email, phone number, or password' })
     }
     const token = jwt.sign({ id: user.id, role: user.role.name }, process.env.JWT_SECRET || 'development-only-secret', { expiresIn: '7d' })
     res.json({ success: true, data: { token, user: { id: user.id, email: user.email, role: user.role.name, name: user.customerProfile?.fullName } } })

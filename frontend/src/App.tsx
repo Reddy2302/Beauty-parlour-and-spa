@@ -659,10 +659,10 @@ function BookingPage() {
             name: String(form.get('name') || ''),
             email,
             password,
-            ...(phone ? { phone } : {}),
+            phone,
           })
         } else {
-          await loginCustomer({ email, password })
+          await loginCustomer({ email, password, phone: String(form.get('phone') || '') })
         }
       }
       const response = await api.post<{ success: boolean; data: { bookingNumber: string } }>('/appointments', {
@@ -735,7 +735,7 @@ function BookingPage() {
                 {session ? <div className="session-notice">Signed in as {session.user.email}</div> : <>
                   {authMode === 'register' && <label>Full name<input name="name" required minLength={2} placeholder="Enter your name" /></label>}
                   <label>Email address<input name="email" type="email" required placeholder="you@example.com" /></label>
-                  {authMode === 'register' && <label>Phone number<input name="phone" type="tel" minLength={10} placeholder="+91 98765 43210" /></label>}
+                  <label>Phone number<input name="phone" type="tel" required minLength={10} maxLength={20} autoComplete="tel" placeholder="+91 98765 43210" /></label>
                   <label>Password<input name="password" type="password" required minLength={8} placeholder="At least 8 characters" /></label>
                   <button className="auth-toggle" type="button" onClick={() => setAuthMode(authMode === 'register' ? 'login' : 'register')}>
                     {authMode === 'register' ? 'Already have an account? Sign in' : 'New to LUXE? Create an account'}
@@ -824,11 +824,13 @@ function AccountPage() {
           name: String(values.get('name') || ''),
           email: String(values.get('email') || ''),
           password: String(values.get('password') || ''),
+          phone: String(values.get('phone') || ''),
         })
       } else {
         const signedIn = await loginCustomer({
           email: String(values.get('email') || ''),
           password: String(values.get('password') || ''),
+          ...(!adminLogin ? { phone: String(values.get('phone') || '') } : {}),
         })
         if (adminLogin && signedIn.user.role !== 'ADMIN') {
           clearSession()
@@ -891,6 +893,7 @@ function AccountPage() {
           <form className="booking-form" onSubmit={submitAuth}>
             {!adminLogin && authMode === 'register' && <label>Full name<input name="name" required minLength={2} placeholder="Enter your name" /></label>}
             <label>Email address<input name="email" type="email" required placeholder="you@example.com" /></label>
+            {!adminLogin && <label>Phone number<input name="phone" type="tel" required minLength={10} maxLength={20} autoComplete="tel" placeholder="+91 98765 43210" /></label>}
             <label>Password<input name="password" type="password" required minLength={8} placeholder="At least 8 characters" /></label>
             {authError && <p className="api-message error full-width" role="alert">{authError}</p>}
             <button className="primary full-width" type="submit" disabled={authLoading}>{authLoading ? 'Please wait…' : adminLogin ? 'Sign in to admin dashboard' : authMode === 'register' ? 'Create account' : 'Sign in'}</button>
