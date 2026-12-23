@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BrowserRouter, Link, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   CalendarDays, Check, ChevronRight, CircleDollarSign, ClipboardList, Clock, LogOut,
@@ -154,13 +154,67 @@ function Navbar() {
   )
 }
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        target.scrollIntoView()
+        return
+      }
+    }
+    window.scrollTo(0, 0)
+  }, [pathname, hash])
+  return null
+}
+
+function NotFoundPage() {
+  return (
+    <main className="inner-page">
+      <section className="page-hero">
+        <span className="eyebrow">PAGE NOT FOUND</span>
+        <h1>We couldn’t find<br /><em>that page.</em></h1>
+      </section>
+      <section className="section" style={{ textAlign: 'center' }}>
+        <p className="api-message">The page you requested may have moved or doesn’t exist.</p>
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '20px', flexWrap: 'wrap' }}>
+          <Link className="book-btn" to="/">Return home</Link>
+          <Link className="branch-enquire-btn" to="/services">Explore services</Link>
+        </div>
+      </section>
+    </main>
+  )
+}
+
 function Footer() {
+  const [newsletterEmail, setNewsletterEmail] = useState('')
+  const [newsletterStatus, setNewsletterStatus] = useState('')
+
+  function handleNewsletter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = newsletterEmail.trim()
+    if (!trimmed || !trimmed.includes('@')) {
+      setNewsletterStatus('Please enter a valid email address.')
+      return
+    }
+    setNewsletterStatus('Thank you for subscribing to LUXE updates.')
+    setNewsletterEmail('')
+  }
+
   return (
     <footer>
       <div className="footer-brand"><div className="brand"><span>LUXE</span><small>BEAUTY &amp; SPA</small></div><p>Discover your beauty. Experience pure luxury.</p></div>
       <div><h4>Explore</h4><Link to="/about">Our story</Link><Link to="/locations">Branches</Link><Link to="/services">Services</Link><Link to="/packages">Packages</Link><Link to="/contact">Contact</Link><Link to="/booking">Appointments</Link></div>
       <div><h4>Visit us in Bengaluru</h4><p>Eight branches across the city.</p><Link to="/locations">Find your nearest branch</Link></div>
-      <div><h4>Newsletter</h4><div className="newsletter"><input placeholder="Email address" /><button aria-label="Subscribe"><ChevronRight /></button></div></div>
+      <div>
+        <h4>Newsletter</h4>
+        <form className="newsletter" onSubmit={handleNewsletter} noValidate>
+          <input type="email" value={newsletterEmail} onChange={event => { setNewsletterEmail(event.target.value); setNewsletterStatus('') }} placeholder="Email address" aria-label="Email address" />
+          <button type="submit" aria-label="Subscribe"><ChevronRight /></button>
+        </form>
+        {newsletterStatus && <p style={{ fontSize: '12px', marginTop: '8px', opacity: 0.85 }}>{newsletterStatus}</p>}
+      </div>
       <div className="copyright">© 2026 Luxe Beauty &amp; Spa. Crafted for your glow.</div>
     </footer>
   )
@@ -1285,6 +1339,7 @@ function DashboardPage() {
 function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -1296,6 +1351,7 @@ function App() {
         <Route path="/booking" element={<BookingPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Footer />
     </BrowserRouter>

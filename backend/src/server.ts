@@ -16,7 +16,25 @@ import packagesRoutes from './routes/packages.js'
 import { errorHandler } from './middleware/error.js'
 
 const app = express()
-app.use(helmet())
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      fontSrc: ["'self'", 'https:', 'data:'],
+      formAction: ["'self'"],
+      frameAncestors: ["'self'"],
+      frameSrc: ["'self'", 'https://api.razorpay.com'],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      objectSrc: ["'none'"],
+      scriptSrc: ["'self'", 'https://checkout.razorpay.com'],
+      scriptSrcAttr: ["'none'"],
+      styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+      connectSrc: ["'self'", 'https:'],
+      upgradeInsecureRequests: [],
+    },
+  },
+}))
 const configuredOrigins = process.env.FRONTEND_URL?.split(',').map(origin => origin.trim().replace(/\/$/, '')) ?? []
 const allowedOrigins = new Set([
   ...configuredOrigins,
