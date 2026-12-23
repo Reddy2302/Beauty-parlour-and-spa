@@ -59,7 +59,7 @@ const tokenKey = 'luxe_access_token'
 const userKey = 'luxe_session_user'
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api'),
 })
 
 api.interceptors.request.use((config) => {
