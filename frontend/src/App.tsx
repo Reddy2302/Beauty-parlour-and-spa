@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
-  CalendarDays, Check, ChevronRight, CircleDollarSign, ClipboardList, Clock, LogOut,
+  CalendarDays, Check, ChevronRight, CircleDollarSign, ClipboardList, Clock, Eye, EyeOff, LogOut,
   MapPin, Menu, Phone, Plus, RefreshCw, Search, ShoppingBag, Sparkles, Star, Trash2, UserCog, UserRound, Users, X,
 } from 'lucide-react'
 import { api, clearSession, fetchOffers, fetchPackages, fetchServices, getErrorMessage, getSession, loginCustomer, registerCustomer, validateOffer, type ApiOffer, type ApiPackage, type ApiService, type ValidatedOffer } from './services/api'
@@ -834,6 +834,7 @@ function AccountPage() {
   const [now] = useState(() => Date.now())
   const [minimumRescheduleTime] = useState(() => localDateTimeInput(new Date().toISOString()))
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [showPassword, setShowPassword] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
   const [appointments, setAppointments] = useState<CustomerAppointment[]>([])
@@ -869,29 +870,36 @@ function AccountPage() {
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (authLoading) return
+    const values = new FormData(event.currentTarget)
+    const email = String(values.get('email') || '').trim().toLowerCase()
+    const password = String(values.get('password') || '')
+    if (!email || !password) {
+      setAuthError('Please enter your email address and password.')
+      return
+    }
     setAuthLoading(true)
     setAuthError('')
-    const values = new FormData(event.currentTarget)
     try {
-      if (authMode === 'register') {
+      if (authMode === 'register' && !adminLogin) {
         await registerCustomer({
-          name: String(values.get('name') || ''),
-          email: String(values.get('email') || ''),
-          password: String(values.get('password') || ''),
-          phone: String(values.get('phone') || ''),
+          name: String(values.get('name') || '').trim(),
+          email,
+          password,
+          phone: String(values.get('phone') || '').trim(),
         })
       } else {
         const signedIn = await loginCustomer({
-          email: String(values.get('email') || ''),
-          password: String(values.get('password') || ''),
-          ...(!adminLogin ? { phone: String(values.get('phone') || '') } : {}),
+          email,
+          password,
+          ...(!adminLogin ? { phone: String(values.get('phone') || '').trim() } : {}),
         })
         if (adminLogin && signedIn.user.role !== 'ADMIN') {
           clearSession()
           setAuthError('This account does not have administrator access.')
           return
         }
-        if (adminLogin) navigate('/dashboard')
+        if (adminLogin || signedIn.user.role === 'ADMIN') navigate('/dashboard')
       }
     } catch (error) {
       setAuthError(getErrorMessage(error))
@@ -943,18 +951,18 @@ function AccountPage() {
         <section className="account-auth">
           {adminLogin
             ? <p className="admin-login-note">Sign in with your administrator account to open the management dashboard.</p>
-            : <div className="auth-tabs"><button className={authMode === 'login' ? 'active' : ''} onClick={() => setAuthMode('login')}>Sign in</button><button className={authMode === 'register' ? 'active' : ''} onClick={() => setAuthMode('register')}>Create account</button></div>}
+            : <div className="auth-tabs"><button type="button" className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError('') }}>Sign in</button><button type="button" className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Create account</button></div>}
           <form className="booking-form" onSubmit={submitAuth}>
-            {!adminLogin && authMode === 'register' && <label>Full name<input name="name" required minLength={2} placeholder="Enter your name" /></label>}
-            <label>Email address<input name="email" type="email" required placeholder="you@example.com" /></label>
-            {!adminLogin && <label>Phone number<input name="phone" type="tel" required minLength={10} maxLength={20} autoComplete="tel" placeholder="+91 98765 43210" /></label>}
-            <label>Password<input name="password" type="password" required minLength={8} placeholder="At least 8 characters" /></label>
+            {!adminLogin && authMode === 'register' && <label>Full name<input name="name" required minLength={2} disabled={authLoading} placeholder="Enter your name" /></label>}
+            <label>Email address<input name="email" type="email" required disabled={authLoading} autoComplete="email" placeholder={adminLogin ? 'admin@luxespa.local' : 'you@example.com'} /></label>
+            {!adminLogin && <label>Phone number<input name="phone" type="tel" required minLength={10} maxLength={20} disabled={authLoading} autoComplete="tel" placeholder="+91 98765 43210" /></label>}
+            <label>Password<div className="password-input-wrap"><input name="password" type={showPassword ? 'text' : 'password'} required minLength={8} disabled={authLoading} autoComplete={authMode === 'register' && !adminLogin ? 'new-password' : 'current-password'} placeholder="At least 8 characters" /><button type="button" className="password-toggle-btn" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
             {authError && <p className="api-message error full-width" role="alert">{authError}</p>}
-            <button className="primary full-width" type="submit" disabled={authLoading}>{authLoading ? 'Please wait…' : adminLogin ? 'Sign in to admin dashboard' : authMode === 'register' ? 'Create account' : 'Sign in'}</button>
+            <button className="primary full-width" type="submit" disabled={authLoading}>{authLoading ? 'Signing in…' : adminLogin ? 'Sign in to admin dashboard' : authMode === 'register' ? 'Create account' : 'Sign in'}</button>
           </form>
           {adminLogin
-            ? <Link className="admin-login-link" to="/account">Return to customer sign in</Link>
-            : <Link className="admin-login-link" to="/account?mode=admin"><UserCog size={15} /> Admin sign in</Link>}
+            ? <Link className="admin-login-link" to="/account" onClick={() => setAuthError('')}>Return to customer sign in</Link>
+            : <Link className="admin-login-link" to="/account?mode=admin" onClick={() => setAuthError('')}><UserCog size={15} /> Admin sign in</Link>}
         </section>
       ) : session.user.role !== 'CUSTOMER' ? (
         <section className="account-auth"><p>You’re signed in with a {session.user.role.toLowerCase()} account.</p><Link className="book-btn" to="/dashboard">Open dashboard</Link><button className="primary" onClick={() => { clearSession(); setSession(null) }}><LogOut size={16}/> Sign out</button></section>

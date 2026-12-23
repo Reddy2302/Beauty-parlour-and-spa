@@ -24,13 +24,19 @@ async function main() {
     prisma.role.upsert({ where: { name: 'ADMIN' }, update: {}, create: { name: 'ADMIN' } }),
   ])
 
+  const adminPasswordHash = await bcrypt.hash(adminSeedPassword, 12)
   await prisma.user.upsert({
     where: { email: 'admin@luxespa.local' },
-    update: {},
+    update: {
+      passwordHash: adminPasswordHash,
+      roleId: adminRole.id,
+      isActive: true,
+    },
     create: {
       email: 'admin@luxespa.local',
-      passwordHash: await bcrypt.hash(adminSeedPassword, 12),
+      passwordHash: adminPasswordHash,
       roleId: adminRole.id,
+      isActive: true,
     },
   })
 

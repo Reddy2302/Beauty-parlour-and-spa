@@ -346,6 +346,9 @@ footer div>a { display:block; color:#bbb3ad; font-size:13px; margin:10px 0; }
 .booking-form button { grid-column:1/-1;justify-content:center; }
 .booking-form .full-width { grid-column:1/-1; }
 .booking-form .auth-toggle { border:0;background:transparent;color:var(--burgundy);padding:4px 0;text-align:left;font-size:12px;text-decoration:underline; }
+.password-input-wrap { position:relative;display:flex;align-items:center; }
+.password-input-wrap input { padding-right:40px; }
+.booking-form .password-toggle-btn { grid-column:auto;position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#716960;padding:4px;display:inline-flex;align-items:center;justify-content:center; }
 .booking-form .session-notice { grid-column:1/-1;padding:14px;background:#f7f2e9;color:var(--burgundy);font-size:13px; }
 .api-message { color:#716960;font-size:13px;padding:12px 0; }
 .api-message.error { color:#9b273e; }
