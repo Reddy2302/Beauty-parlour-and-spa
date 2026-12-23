@@ -42,7 +42,7 @@ npm start
 
 The backend serves the production frontend from `frontend/dist`, so the app and API can share one Render Web Service. Keep the service root directory blank and set:
 
-- **Build command:** `npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci && npm --prefix backend run prisma:generate && npm --prefix backend run prisma:migrate:deploy && npm --prefix backend run prisma:seed && npm --prefix backend run build`
+- **Build command:** `npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --include=dev && npm --prefix backend run prisma:generate && npm --prefix backend run prisma:migrate:deploy && npm --prefix backend run prisma:seed && npm --prefix backend run build`
 - **Start command:** `npm --prefix backend start`
 
 Set `DATABASE_URL` to the Render PostgreSQL internal URL, `FRONTEND_URL` to this Web Service's URL, `JWT_SECRET` to a unique random secret, and `ADMIN_SEED_PASSWORD` to a unique password of at least 12 characters in the Render dashboard. Do not put secret values in Git. The build runs migrations and seeds demo data; the seed command is safe to rerun. Render's free PostgreSQL database expires after 30 days, so upgrade it or migrate the data before then if you need to keep the app.
